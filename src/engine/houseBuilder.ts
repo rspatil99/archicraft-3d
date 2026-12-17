@@ -9,6 +9,7 @@ import type {
   WallSide,
 } from '../types/architecture';
 import { getFloorTexture, getGrassTexture, getPlasterTexture, getStoneTexture } from './textures';
+import { buildRoomFurniture } from './furniture';
 
 /**
  * Helper to determine whether a given room wall faces the exterior of the building.
@@ -1117,10 +1118,20 @@ export function buildHouseSceneGroup(
         }
       }
 
-      // Nighttime interior warm room light (for living/bedroom/balcony)
-      if (isNight && !isDollhouse && (room.type === 'living' || room.type === 'bedroom' || room.type === 'porch')) {
-        const pt = new THREE.PointLight('#FFD39B', 18, 22, 1.8);
-        pt.position.set(room.x + room.width / 2, floor.floorHeight - 1.5, room.z + room.depth / 2);
+      // Procedural 3D Interior Furniture
+      const furniture = buildRoomFurniture(room);
+      furniture.position.y += roomYOffset;
+      floorGroup.add(furniture);
+
+      // Interior room lighting (brighter at night, soft fill during daytime for walkthrough/interior visibility)
+      if (!isDollhouse && (room.type === 'living' || room.type === 'bedroom' || room.type === 'kitchen' || room.type === 'dining' || room.type === 'porch')) {
+        const pt = new THREE.PointLight(
+          isNight ? '#FFD39B' : '#FFF7EA',
+          isNight ? 20 : 8,
+          24,
+          1.7
+        );
+        pt.position.set(room.x + room.width / 2, floor.floorHeight - 1.4, room.z + room.depth / 2);
         floorGroup.add(pt);
       }
 

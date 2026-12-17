@@ -39,6 +39,7 @@ export type PillarShape = 'square' | 'round';
 export type CutawayMode = 'all' | 'up-to-active' | 'active-only' | 'dollhouse';
 export type CameraPreset =
   | 'orbit'
+  | 'interior'
   | 'front'
   | 'back'
   | 'left'

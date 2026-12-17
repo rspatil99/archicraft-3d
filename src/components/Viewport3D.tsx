@@ -98,7 +98,7 @@ export const Viewport3D = forwardRef<Viewport3DHandle, Viewport3DProps>(function
       if (preset === 'walkthrough') {
         walkStateRef.current.active = true;
         walkStateRef.current.yaw = 0;
-        walkStateRef.current.pitch = -0.05;
+        walkStateRef.current.pitch = 0;
         controls.enabled = false;
         activeCamRef.current = persp;
 
@@ -108,17 +108,40 @@ export const Viewport3D = forwardRef<Viewport3DHandle, Viewport3DProps>(function
             .slice(0, activeFloorIndex)
             .reduce((acc, f) => acc + f.floorHeight + project.structure.slabThickness, 0);
 
-        persp.position.set(0, floorY + 5.6, project.structure.plotDepth / 2 + 12);
+        const activeFl = project.floors[activeFloorIndex] ?? project.floors[0];
+        const spawnRoom =
+          activeFl?.rooms.find((r) => r.type === 'living') ??
+          activeFl?.rooms.find((r) => !r.isOpenSpace) ??
+          activeFl?.rooms[0];
+
+        if (spawnRoom) {
+          const rx = spawnRoom.x + spawnRoom.width / 2 - project.structure.plotWidth / 2;
+          const rz = spawnRoom.z + spawnRoom.depth - 2.2 - project.structure.plotDepth / 2;
+          persp.position.set(rx, floorY + 5.6, rz);
+        } else {
+          persp.position.set(0, floorY + 5.6, 0);
+        }
         persp.rotation.order = 'YXZ';
-        persp.rotation.set(-0.05, 0, 0);
+        persp.rotation.set(0, 0, 0);
         return;
+      }
+
+      if (preset === 'interior') {
+        onChangeCutaway('active-only');
       }
 
       walkStateRef.current.active = false;
       controls.enabled = true;
 
+      const activeFloorY =
+        project.structure.plinthHeight +
+        project.floors
+          .slice(0, activeFloorIndex)
+          .reduce((acc, f) => acc + f.floorHeight + project.structure.slabThickness, 0);
+
       let pos = new THREE.Vector3(dist * 0.72, totalH * 0.95 + 14, dist * 0.85);
-      if (preset === 'front') pos = new THREE.Vector3(0, targetY, dist);
+      if (preset === 'interior') pos = new THREE.Vector3(maxDim * 0.62, activeFloorY + maxDim * 0.82, maxDim * 0.72);
+      else if (preset === 'front') pos = new THREE.Vector3(0, targetY, dist);
       else if (preset === 'back') pos = new THREE.Vector3(0, targetY, -dist);
       else if (preset === 'left') pos = new THREE.Vector3(-dist, targetY, 0);
       else if (preset === 'right') pos = new THREE.Vector3(dist, targetY, 0);
@@ -139,10 +162,14 @@ export const Viewport3D = forwardRef<Viewport3DHandle, Viewport3DProps>(function
       const cam = wantOrtho ? ortho : persp;
       activeCamRef.current = cam;
       controls.object = cam;
-      controls.target.set(0, Math.max(8, totalH * 0.48), 0);
+      controls.target.set(
+        0,
+        preset === 'interior' ? activeFloorY + 3.5 : Math.max(8, totalH * 0.48),
+        0
+      );
       controls.update();
     },
-    [activeFloorIndex, project.floors, project.structure.plinthHeight, project.structure.plotDepth, project.structure.plotWidth, project.structure.slabThickness]
+    [activeFloorIndex, onChangeCutaway, project.floors, project.structure.plinthHeight, project.structure.plotDepth, project.structure.plotWidth, project.structure.slabThickness]
   );
 
   useImperativeHandle(
@@ -487,6 +514,7 @@ export const Viewport3D = forwardRef<Viewport3DHandle, Viewport3DProps>(function
           {(
             [
               ['orbit', '3D'],
+              ['interior', 'Interior'],
               ['front', 'Front'],
               ['back', 'Back'],
               ['left', 'Left'],
@@ -532,12 +560,37 @@ export const Viewport3D = forwardRef<Viewport3DHandle, Viewport3DProps>(function
         onPointerCancel={handleWalkLookUp}
       />
 
-      {/* Walkthrough Touch Controls Overlay */}
+      {/* Walkthrough Touch Controls & Room-Jump Overlay */}
       {cameraPreset === 'walkthrough' && (
         <div className="walkthrough-overlay">
+          <div className="walk-room-bar">
+            {(project.floors[activeFloorIndex] ?? project.floors[0])?.rooms.map((rm) => (
+              <button
+                key={rm.id}
+                type="button"
+                className="walk-room-chip"
+                onClick={() => {
+                  const persp = perspCamRef.current;
+                  if (!persp) return;
+                  const floorY =
+                    project.structure.plinthHeight +
+                    project.floors
+                      .slice(0, activeFloorIndex)
+                      .reduce((acc, f) => acc + f.floorHeight + project.structure.slabThickness, 0);
+                  const rx = rm.x + rm.width / 2 - project.structure.plotWidth / 2;
+                  const rz = rm.z + rm.depth - Math.min(2.2, rm.depth * 0.25) - project.structure.plotDepth / 2;
+                  persp.position.set(rx, floorY + 5.6, rz);
+                  walkStateRef.current.yaw = 0;
+                  walkStateRef.current.pitch = 0;
+                }}
+              >
+                {rm.name}
+              </button>
+            ))}
+          </div>
           <div className="walk-hint">
             <Eye size={13} />
-            <span>Drag view to look · Use joystick or WASD to walk inside</span>
+            <span>Standing view · Drag to look · Joystick or WASD to walk</span>
           </div>
           <div
             className="touch-joystick"
