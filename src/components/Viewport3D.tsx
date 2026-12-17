@@ -8,6 +8,7 @@ import React, {
 } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';
 import { OBJExporter } from 'three/examples/jsm/exporters/OBJExporter.js';
 import {
@@ -254,8 +255,15 @@ export const Viewport3D = forwardRef<Viewport3DHandle, Viewport3DProps>(function
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.06;
+    renderer.toneMappingExposure = 1.08;
     rendererRef.current = renderer;
+
+    // Image-Based Lighting (IBL) for realistic glass, marble, and chrome reflections
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environment = envTex;
+    scene.environmentIntensity = 0.45;
+    pmrem.dispose();
 
     container.innerHTML = '';
     container.appendChild(renderer.domElement);
@@ -270,16 +278,20 @@ export const Viewport3D = forwardRef<Viewport3DHandle, Viewport3DProps>(function
     controls.update();
     controlsRef.current = controls;
 
-    // Lights
-    const hemi = new THREE.HemisphereLight('#F2F8FF', '#8D8475', 0.85);
+    // Advanced 3-Point Architectural Lighting (Hemisphere + Sun Key + Cool Sky Fill)
+    const hemi = new THREE.HemisphereLight('#F2F8FF', '#8D8475', 0.88);
     scene.add(hemi);
     hemiLightRef.current = hemi;
 
-    const ambient = new THREE.AmbientLight('#FFFFFF', 0.25);
+    const ambient = new THREE.AmbientLight('#FFFFFF', 0.22);
     scene.add(ambient);
     ambientLightRef.current = ambient;
 
-    const sun = new THREE.DirectionalLight('#FFF6E5', 2.1);
+    const fillLight = new THREE.DirectionalLight('#CBE0F5', 0.52);
+    fillLight.position.set(-40, 32, -35);
+    scene.add(fillLight);
+
+    const sun = new THREE.DirectionalLight('#FFF6E5', 2.25);
     sun.position.set(45, 55, 40);
     sun.castShadow = true;
     sun.shadow.mapSize.width = 2048;

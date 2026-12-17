@@ -8,7 +8,13 @@ import type {
   Staircase,
   WallSide,
 } from '../types/architecture';
-import { getFloorTexture, getGrassTexture, getPlasterTexture, getStoneTexture } from './textures';
+import {
+  getFloorBumpTexture,
+  getFloorTexture,
+  getGrassTexture,
+  getPlasterTexture,
+  getStoneTexture,
+} from './textures';
 import { buildRoomFurniture } from './furniture';
 
 /**
@@ -919,9 +925,13 @@ export function buildHouseSceneGroup(
       }
 
       const floorTex = getFloorTexture(room.floorMaterial, room.floorColor);
+      const floorBump = getFloorBumpTexture(room.floorMaterial);
       const tileMat = new THREE.MeshStandardMaterial({
         map: floorTex,
-        roughness: room.floorMaterial === 'marble' ? 0.25 : room.floorMaterial === 'wood' ? 0.55 : 0.72,
+        bumpMap: floorBump,
+        bumpScale: room.floorMaterial === 'marble' ? 0.03 : 0.08,
+        roughness: room.floorMaterial === 'marble' ? 0.2 : room.floorMaterial === 'wood' ? 0.48 : 0.68,
+        metalness: room.floorMaterial === 'marble' ? 0.08 : 0.03,
       });
 
       const finishGeom = new THREE.ExtrudeGeometry(slabShape, {
